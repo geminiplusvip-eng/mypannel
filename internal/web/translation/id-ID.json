@@ -657,6 +657,8 @@
         "shareAddrHelp": "Hanya digunakan saat strategi alamat berbagi adalah Kustom. Masukkan host atau IP tanpa skema atau port.",
         "subSortIndex": "Urutan dalam langganan",
         "subSortIndexHelp": "Posisi tautan inbound ini dalam keluaran langganan (halaman langganan dan aplikasi klien). Nilai lebih kecil tampil lebih dulu; nilai sama mempertahankan urutan pembuatan. Tidak memengaruhi daftar inbound di panel.",
+        "trafficRatio": "Rasio Trafik",
+        "trafficRatioHelp": "Pengali akuntansi yang diterapkan pada trafik yang tercatat melalui inbound ini mulai sekarang. 1 = normal, 2 = setiap byte dihitung dua kali terhadap kuota. Tidak mengubah trafik yang sudah tercatat, dan tidak pernah memengaruhi kecepatan atau data yang benar-benar ditransfer.",
         "shareAddrStrategyOptions": {
           "node": "Alamat node",
           "listen": "Alamat listen inbound",

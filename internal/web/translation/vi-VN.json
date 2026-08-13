@@ -678,6 +678,8 @@
         "shareAddrHelp": "Chỉ dùng khi chiến lược địa chỉ chia sẻ là Tùy chỉnh. Nhập host hoặc IP không kèm giao thức hoặc cổng.",
         "subSortIndex": "Thứ tự trong gói đăng ký",
         "subSortIndexHelp": "Vị trí liên kết của inbound này trong nội dung gói đăng ký (trang đăng ký và ứng dụng khách). Giá trị nhỏ hơn xếp trước; giá trị bằng nhau giữ thứ tự tạo. Không ảnh hưởng đến danh sách inbound trong bảng điều khiển.",
+        "trafficRatio": "Hệ số lưu lượng",
+        "trafficRatioHelp": "Hệ số kế toán áp dụng cho lưu lượng được ghi nhận qua inbound này từ bây giờ. 1 = bình thường, 2 = mỗi byte tính gấp đôi vào hạn mức. Không thay đổi lưu lượng đã ghi nhận trước đó, và không bao giờ ảnh hưởng đến tốc độ hoặc dữ liệu thực tế được truyền.",
         "shareAddrStrategyOptions": {
           "node": "Địa chỉ node",
           "listen": "Địa chỉ listen inbound",

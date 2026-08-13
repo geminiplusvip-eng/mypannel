@@ -678,6 +678,8 @@
         "shareAddrHelp": "Usado apenas quando a estratégia de endereço de compartilhamento é Personalizada. Informe um host ou IP sem esquema nem porta.",
         "subSortIndex": "Ordem na assinatura",
         "subSortIndexHelp": "Posição dos links desta entrada na saída da assinatura (página de assinatura e aplicativos cliente). Valores menores vêm primeiro; valores iguais mantêm a ordem de criação. Não afeta a lista de entradas do painel.",
+        "trafficRatio": "Proporção de tráfego",
+        "trafficRatioHelp": "Multiplicador contábil aplicado ao tráfego registrado por esta entrada a partir de agora. 1 = normal, 2 = cada byte conta em dobro na cota. Não altera o tráfego já registrado e nunca afeta a velocidade ou os dados realmente transferidos.",
         "shareAddrStrategyOptions": {
           "node": "Endereço do nó",
           "listen": "Endereço de escuta do inbound",

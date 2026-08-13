@@ -678,6 +678,8 @@
         "shareAddrHelp": "Used only when the share address strategy is Custom. Enter a host or IP without a scheme or port.",
         "subSortIndex": "Subscription sort order",
         "subSortIndexHelp": "Position of this inbound's links in subscription output (sub page and client apps). Lower values come first; equal values keep creation order. Does not affect the panel inbound list.",
+        "trafficRatio": "Traffic Ratio",
+        "trafficRatioHelp": "Accounting multiplier applied to traffic recorded through this inbound from now on. 1 = normal, 2 = every byte counts twice against quota. Does not change traffic already recorded, and never affects the real speed or data actually transferred.",
         "shareAddrStrategyOptions": {
           "node": "Node address",
           "listen": "Inbound listen",

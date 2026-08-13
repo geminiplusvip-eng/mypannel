@@ -641,6 +641,20 @@ export default function InboundFormModal({
         </Form.Item>
       </Form.Item>
 
+      <Form.Item
+        name="trafficRatio"
+        label={labelWithHint(t('pages.inbounds.form.trafficRatio'), t('pages.inbounds.form.trafficRatioHelp'))}
+        rules={[{
+          validator: (_, value) => (
+            value == null || Number(value) > 0
+              ? Promise.resolve()
+              : Promise.reject(new Error(t('pages.inbounds.form.trafficRatioHelp')))
+          ),
+        }]}
+      >
+        <InputNumber min={0.1} step={0.1} style={{ width: '100%' }} />
+      </Form.Item>
+
       <Form.Item name="trafficReset" label={t('pages.inbounds.periodicTrafficResetTitle')}>
         <Select
           options={TRAFFIC_RESETS.map((r) => ({

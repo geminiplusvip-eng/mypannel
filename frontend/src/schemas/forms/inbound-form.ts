@@ -27,6 +27,9 @@ export const InboundDbFieldsSchema = z.object({
   shareAddrStrategy: ShareAddrStrategySchema.default('node'),
   shareAddr: z.string().default(''),
   subSortIndex: z.number().int().min(1).default(1),
+  // Accounting multiplier applied to traffic recorded through this inbound
+  // going forward (never to already-persisted usage). 1 = unchanged.
+  trafficRatio: z.number().min(0.01).default(1),
 });
 export type InboundDbFields = z.infer<typeof InboundDbFieldsSchema>;
 
