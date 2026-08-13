@@ -112,7 +112,13 @@ func (a *ClientController) get(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "get"), err)
 		return
 	}
-	inboundIds, err := a.clientService.GetInboundIdsForRecord(rec.Id)
+	// Grouped, not just the visible record's own attachment: a client on
+	// several inbounds has one visible row plus a hidden per-inbound sibling
+	// for every inbound beyond the first (see model.ClientRecord.Hidden), each
+	// owning one of the other inbounds. The edit form needs every inbound in
+	// the group, not just the first one, or re-checking a "missing" inbound
+	// gets treated as a new attach instead of recognizing it's already there.
+	inboundIds, err := a.clientService.GetGroupedInboundIdsForRecord(rec)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "get"), err)
 		return

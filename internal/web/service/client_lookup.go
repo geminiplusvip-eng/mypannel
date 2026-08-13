@@ -123,6 +123,39 @@ func (s *ClientService) GetInboundIdsForRecord(id int) ([]int, error) {
 	return ids, nil
 }
 
+// GetGroupedInboundIdsForRecord returns every inbound the given client record
+// is attached to, INCLUDING the inbounds its hidden per-inbound siblings own
+// (see model.ClientRecord.Hidden / ClientService.Create). GetInboundIdsForRecord
+// alone only sees the visible record's own single direct attachment, which is
+// wrong for the client edit form: a client attached to 3 inbounds has 1 visible
+// row plus 2 hidden siblings sharing its SubID, each owning one of the other
+// inbounds. Without folding those in, the edit form only shows the first
+// inbound, and re-checking a "missing" one gets treated as a brand-new attach
+// (spawning yet another hidden identity) instead of recognizing the inbound is
+// already part of the group.
+func (s *ClientService) GetGroupedInboundIdsForRecord(rec *model.ClientRecord) ([]int, error) {
+	ids, err := s.GetInboundIdsForRecord(rec.Id)
+	if err != nil {
+		return nil, err
+	}
+	siblingEmails, sErr := s.hiddenSiblingEmails(rec)
+	if sErr != nil {
+		return nil, sErr
+	}
+	for _, sibEmail := range siblingEmails {
+		sibRec, gErr := s.GetRecordByEmail(nil, sibEmail)
+		if gErr != nil {
+			continue
+		}
+		sibIds, iErr := s.GetInboundIdsForRecord(sibRec.Id)
+		if iErr != nil {
+			return nil, iErr
+		}
+		ids = append(ids, sibIds...)
+	}
+	return ids, nil
+}
+
 // List returns one row per customer-facing client. A client attached to
 // several inbounds is stored as one visible ClientRecord (Hidden=false) plus
 // one hidden ClientRecord per additional inbound (Hidden=true, same SubID,

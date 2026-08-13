@@ -343,20 +343,36 @@ func (s *SubService) AggregateTrafficByEmails(emails []string) (xray.ClientTraff
 	// client_traffics.total/expiry_time to 0, so fall back to the clients
 	// table to keep the Subscription-Userinfo header in sync with the UI (#4645).
 	limits := make(map[string][2]int64, len(emails))
+	// hidden marks a per-inbound technical identity (model.ClientRecord.Hidden,
+	// see ClientService.Create): it never carries its own quota — TotalGB and
+	// ExpiryTime are always 0 by design, the group's one visible row owns the
+	// real limit. Emails absent from this map (deleted client, external link)
+	// default to false/visible, matching pre-existing behavior for them.
+	hidden := make(map[string]bool, len(emails))
 	var records []model.ClientRecord
 	if err := db.Model(&model.ClientRecord{}).Where("email IN ?", emails).Find(&records).Error; err != nil {
 		logger.Warning("SubService - AggregateTrafficByEmails: load client limits:", err)
 	} else {
 		for _, r := range records {
 			limits[r.Email] = [2]int64{r.TotalGB, r.ExpiryTime}
+			hidden[r.Email] = r.Hidden
 		}
 	}
 
 	now := time.Now().UnixMilli()
-	first := true
+	haveLimit := false
 	for _, ct := range rows {
 		if ct.LastOnline > lastOnline {
 			lastOnline = ct.LastOnline
+		}
+		agg.Up += ct.Up
+		agg.Down += ct.Down
+
+		// Skip a hidden identity's own (always-zero) total/expiry entirely —
+		// folding it in here would zero out the whole group's displayed quota
+		// even though the visible row's real TotalGB/ExpiryTime is intact.
+		if hidden[ct.Email] {
+			continue
 		}
 		total, expiry := ct.Total, ct.ExpiryTime
 		if lim, ok := limits[ct.Email]; ok {
@@ -367,23 +383,19 @@ func (s *SubService) AggregateTrafficByEmails(emails []string) (xray.ClientTraff
 				expiry = lim[1]
 			}
 		}
-		if first {
-			agg.Up = ct.Up
-			agg.Down = ct.Down
+		normalizedExpiry := subscriptionExpiryFromClient(now, expiry)
+		if !haveLimit {
 			agg.Total = total
-			agg.ExpiryTime = subscriptionExpiryFromClient(now, expiry)
-			first = false
+			agg.ExpiryTime = normalizedExpiry
+			haveLimit = true
 			continue
 		}
-		agg.Up += ct.Up
-		agg.Down += ct.Down
 		if agg.Total == 0 || total == 0 {
 			agg.Total = 0
 		} else {
 			agg.Total += total
 		}
-		normalized := subscriptionExpiryFromClient(now, expiry)
-		if normalized != agg.ExpiryTime {
+		if normalizedExpiry != agg.ExpiryTime {
 			agg.ExpiryTime = 0
 		}
 	}
