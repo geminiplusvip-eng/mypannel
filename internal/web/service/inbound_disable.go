@@ -92,16 +92,34 @@ func (s *InboundService) disableInvalidClients(tx *gorm.DB) (bool, int64, []int,
 	if err != nil {
 		return false, 0, nil, err
 	}
-	if len(depletedRows) == 0 {
-		return false, 0, nil, nil
-	}
 
 	depletedEmails := make([]string, 0, len(depletedRows))
+	seenDepleted := make(map[string]struct{}, len(depletedRows))
 	for i := range depletedRows {
 		if depletedRows[i].Email == "" {
 			continue
 		}
+		if _, dup := seenDepleted[depletedRows[i].Email]; dup {
+			continue
+		}
+		seenDepleted[depletedRows[i].Email] = struct{}{}
 		depletedEmails = append(depletedEmails, depletedRows[i].Email)
+	}
+
+	groupEmails, gErr := s.groupDepletedEmails(tx)
+	if gErr != nil {
+		return false, 0, nil, gErr
+	}
+	for _, email := range groupEmails {
+		if _, dup := seenDepleted[email]; dup {
+			continue
+		}
+		seenDepleted[email] = struct{}{}
+		depletedEmails = append(depletedEmails, email)
+	}
+
+	if len(depletedEmails) == 0 {
+		return false, 0, nil, nil
 	}
 
 	type target struct {
@@ -163,7 +181,7 @@ func (s *InboundService) disableInvalidClients(tx *gorm.DB) (bool, int64, []int,
 	}
 
 	result := tx.Model(xray.ClientTraffic{}).
-		Where(cond+" AND enable = ?", now, true).
+		Where("email IN ? AND enable = ?", depletedEmails, true).
 		Update("enable", false)
 	err = result.Error
 	count := result.RowsAffected
@@ -253,6 +271,97 @@ func (s *InboundService) markClientsDisabledInSettings(tx *gorm.DB, inboundID in
 		return nil, nil, err
 	}
 	return &snapshot, &ib, nil
+}
+
+// groupDepletedEmails finds every SubID shared by more than one ClientRecord
+// (a client attached to several inbounds — see ClientService.Create's hidden
+// per-inbound identities) whose SUMMED usage across the whole group has
+// crossed the VISIBLE row's own TotalGB/ExpiryTime limit, and returns every
+// email in each such group. Xray reports traffic per email with no inbound
+// context, so a client's real total usage can only be known by summing its
+// hidden identities' rows; enforcing each row against its own (zero) quota
+// independently would never disable anything beyond the visible row itself.
+// A single-inbound client's SubID is either empty or shared by no other row,
+// so it never reaches the grouped path and pays no extra cost here.
+func (s *InboundService) groupDepletedEmails(tx *gorm.DB) ([]string, error) {
+	type groupedRecord struct {
+		Email      string
+		SubID      string
+		Hidden     bool
+		TotalGB    int64
+		ExpiryTime int64
+		Enable     bool
+	}
+	var candidates []groupedRecord
+	if err := tx.Table("clients").
+		Select("email, sub_id, hidden, total_gb, expiry_time, enable").
+		Where("sub_id <> '' AND sub_id IN (SELECT sub_id FROM clients WHERE sub_id <> '' GROUP BY sub_id HAVING COUNT(*) > 1)").
+		Scan(&candidates).Error; err != nil {
+		return nil, err
+	}
+	if len(candidates) == 0 {
+		return nil, nil
+	}
+
+	bySubID := make(map[string][]groupedRecord, len(candidates))
+	emails := make([]string, 0, len(candidates))
+	for _, c := range candidates {
+		bySubID[c.SubID] = append(bySubID[c.SubID], c)
+		emails = append(emails, c.Email)
+	}
+
+	var usageRows []struct {
+		Email string
+		Up    int64
+		Down  int64
+	}
+	if err := tx.Model(&xray.ClientTraffic{}).
+		Select("email, up, down").
+		Where("email IN ?", emails).
+		Scan(&usageRows).Error; err != nil {
+		return nil, err
+	}
+	usageByEmail := make(map[string]int64, len(usageRows))
+	for _, r := range usageRows {
+		usageByEmail[r.Email] = r.Up + r.Down
+	}
+
+	now := time.Now().UnixMilli()
+	var depleted []string
+	for _, group := range bySubID {
+		var visible *groupedRecord
+		for i := range group {
+			if !group[i].Hidden {
+				visible = &group[i]
+				break
+			}
+		}
+		// No visible row (data drift) or the visible row is already
+		// disabled: nothing new to enforce here — the per-row `cond`
+		// check earlier already covers a directly depleted/expired
+		// visible row.
+		if visible == nil || !visible.Enable {
+			continue
+		}
+		expired := visible.ExpiryTime > 0 && visible.ExpiryTime <= now
+		exhausted := false
+		if visible.TotalGB > 0 {
+			var total int64
+			for _, m := range group {
+				total += usageByEmail[m.Email]
+			}
+			exhausted = total >= visible.TotalGB
+		}
+		if !expired && !exhausted {
+			continue
+		}
+		for _, m := range group {
+			if m.Enable {
+				depleted = append(depleted, m.Email)
+			}
+		}
+	}
+	return depleted, nil
 }
 
 func (s *InboundService) disableRemoteClients(tx *gorm.DB, inboundID int, emails map[string]struct{}) error {

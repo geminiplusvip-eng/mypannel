@@ -123,6 +123,15 @@ func (s *ClientService) GetInboundIdsForRecord(id int) ([]int, error) {
 	return ids, nil
 }
 
+// List returns one row per customer-facing client. A client attached to
+// several inbounds is stored as one visible ClientRecord (Hidden=false) plus
+// one hidden ClientRecord per additional inbound (Hidden=true, same SubID,
+// see ClientService.Create) — hidden rows are folded into their visible
+// sibling here so the clients page, counts, online/expired buckets, etc.
+// never see the internal split. InboundIds and Traffic on the returned row
+// are the UNION of inbounds and the SUM of usage across the whole group;
+// TotalGB/ExpiryTime/Comment/etc. always come from the visible row, since
+// hidden rows carry no quota of their own.
 func (s *ClientService) List() ([]ClientWithAttachments, error) {
 	db := database.GetDB()
 	var rows []model.ClientRecord
@@ -169,15 +178,76 @@ func (s *ClientService) List() ([]ClientWithAttachments, error) {
 		}
 	}
 
+	// Group rows by SubID so a visible client's hidden siblings (extra
+	// inbounds beyond its first, see ClientService.Create) can be folded
+	// into it. A row with no SubID or a SubID no other row shares is its
+	// own group of one — the overwhelmingly common case — and passes
+	// through with zero extra work.
+	bySubID := make(map[string][]int, len(rows))
+	for i := range rows {
+		if rows[i].SubID == "" {
+			continue
+		}
+		bySubID[rows[i].SubID] = append(bySubID[rows[i].SubID], i)
+	}
+
 	out := make([]ClientWithAttachments, 0, len(rows))
 	for i := range rows {
+		if rows[i].Hidden {
+			continue
+		}
+		inboundIds := attachments[rows[i].Id]
+		traffic := cloneClientTraffic(trafficByEmail[rows[i].Email])
+		var hiddenEmails []string
+		if group, ok := bySubID[rows[i].SubID]; ok && len(group) > 1 {
+			for _, j := range group {
+				if j == i || !rows[j].Hidden {
+					continue
+				}
+				inboundIds = append(inboundIds, attachments[rows[j].Id]...)
+				traffic = addClientTraffic(traffic, trafficByEmail[rows[j].Email])
+				hiddenEmails = append(hiddenEmails, rows[j].Email)
+			}
+		}
 		out = append(out, ClientWithAttachments{
 			ClientRecord: rows[i],
-			InboundIds:   attachments[rows[i].Id],
-			Traffic:      trafficByEmail[rows[i].Email],
+			InboundIds:   inboundIds,
+			Traffic:      traffic,
+			HiddenEmails: hiddenEmails,
 		})
 	}
 	return out, nil
+}
+
+// cloneClientTraffic returns a shallow copy of t so per-group accumulation
+// in List() never mutates the shared trafficByEmail map entries.
+func cloneClientTraffic(t *xray.ClientTraffic) *xray.ClientTraffic {
+	if t == nil {
+		return nil
+	}
+	c := *t
+	return &c
+}
+
+// addClientTraffic folds b's Up/Down/LastOnline into a (allocating a fresh
+// result when a is nil), leaving Enable/Total/ExpiryTime untouched — those
+// stay owned by the visible row's own client_traffics/ClientRecord fields,
+// never summed across a group.
+func addClientTraffic(a, b *xray.ClientTraffic) *xray.ClientTraffic {
+	if b == nil {
+		return a
+	}
+	if a == nil {
+		c := *b
+		c.Up, c.Down = b.Up, b.Down
+		return &c
+	}
+	a.Up += b.Up
+	a.Down += b.Down
+	if b.LastOnline > a.LastOnline {
+		a.LastOnline = b.LastOnline
+	}
+	return a
 }
 
 func (s *ClientService) HasPendingNode(inboundSvc *InboundService, email string) bool {

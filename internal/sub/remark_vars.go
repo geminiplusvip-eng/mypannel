@@ -25,6 +25,12 @@ type remarkContext struct {
 	hostRemark string
 	transport  string
 	security   string
+	// displayEmail overrides {{EMAIL}}/{{USERNAME}} when set. A client
+	// spread across several inbounds (see model.ClientRecord.Hidden) has
+	// a different, opaque random email on every inbound beyond the
+	// first; the customer must always see the ONE email they actually
+	// signed up with, never a hidden inbound's technical identity.
+	displayEmail string
 }
 
 // configName is the display name for a link: always the inbound's own remark.
@@ -149,6 +155,9 @@ func remarkVarValue(token string, ctx remarkContext) string {
 	used := st.Up + st.Down
 	switch token {
 	case "EMAIL", "USERNAME":
+		if ctx.displayEmail != "" {
+			return ctx.displayEmail
+		}
 		return c.Email
 	case "INBOUND":
 		return ctx.configName()
@@ -583,12 +592,13 @@ func inboundSecurity(inbound *model.Inbound) string {
 // token only and never substitutes the inbound remark as the config name.
 func (s *SubService) genTemplatedRemark(inbound *model.Inbound, client model.Client, hostRemark string, transport string) string {
 	ctx := remarkContext{
-		client:     client,
-		stats:      s.statsForClient(inbound, client),
-		inbound:    inbound,
-		hostRemark: hostRemark,
-		transport:  transport,
-		security:   inboundSecurity(inbound),
+		client:       client,
+		stats:        s.statsForClient(inbound, client),
+		inbound:      inbound,
+		hostRemark:   hostRemark,
+		transport:    transport,
+		security:     inboundSecurity(inbound),
+		displayEmail: s.displayEmailFor(client.Email),
 	}
 	var tmpl string
 	if s.subscriptionBody {
@@ -610,5 +620,5 @@ func (s *SubService) genHostRemark(inbound *model.Inbound, client model.Client, 
 	if s.remarkTemplate != "" {
 		return s.genTemplatedRemark(inbound, client, hostRemark, transport)
 	}
-	return fallbackRemark(inbound.Remark, hostRemark, client.Email)
+	return fallbackRemark(inbound.Remark, hostRemark, s.displayEmailFor(client.Email))
 }

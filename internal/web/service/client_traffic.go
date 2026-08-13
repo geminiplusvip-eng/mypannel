@@ -13,15 +13,19 @@ import (
 	"gorm.io/gorm"
 )
 
+// ResetTrafficByEmail resets usage for the given email AND, when it is a
+// visible client with hidden per-inbound siblings (see
+// ClientService.Create), for every hidden identity sharing its SubID. The
+// combined-quota enforcement in disableInvalidClients sums the WHOLE group's
+// usage against the visible row's limit — resetting only the visible row's
+// own email would leave the hidden siblings' usage in place, so the group
+// would still read as depleted and get disabled again on the very next
+// traffic poll.
 func (s *ClientService) ResetTrafficByEmail(inboundSvc *InboundService, email string) (bool, error) {
 	if email == "" {
 		return false, common.NewError("client email is required")
 	}
 	rec, err := s.GetRecordByEmail(nil, email)
-	if err != nil {
-		return false, err
-	}
-	inboundIds, err := s.GetInboundIdsForRecord(rec.Id)
 	if err != nil {
 		return false, err
 	}
@@ -39,23 +43,55 @@ func (s *ClientService) ResetTrafficByEmail(inboundSvc *InboundService, email st
 		}
 	}
 
-	if len(inboundIds) == 0 {
-		if rErr := inboundSvc.ResetClientTrafficByEmail(email); rErr != nil {
-			return false, rErr
-		}
-		return needRestart, nil
+	groupEmails, gErr := s.hiddenSiblingEmails(rec)
+	if gErr != nil {
+		return needRestart, gErr
 	}
+	targets := append([]string{rec.Email}, groupEmails...)
 
-	for _, ibId := range inboundIds {
-		nr, rErr := inboundSvc.ResetClientTraffic(ibId, email)
+	for _, target := range targets {
+		targetRec, rErr := s.GetRecordByEmail(nil, target)
 		if rErr != nil {
-			return needRestart, rErr
+			continue
 		}
-		if nr {
-			needRestart = true
+		inboundIds, iErr := s.GetInboundIdsForRecord(targetRec.Id)
+		if iErr != nil {
+			return needRestart, iErr
+		}
+		if len(inboundIds) == 0 {
+			if rErr := inboundSvc.ResetClientTrafficByEmail(target); rErr != nil {
+				return needRestart, rErr
+			}
+			continue
+		}
+		for _, ibId := range inboundIds {
+			nr, rErr := inboundSvc.ResetClientTraffic(ibId, target)
+			if rErr != nil {
+				return needRestart, rErr
+			}
+			if nr {
+				needRestart = true
+			}
 		}
 	}
 	return needRestart, nil
+}
+
+// hiddenSiblingEmails returns the emails of every hidden ClientRecord (see
+// model.ClientRecord.Hidden) sharing rec's SubID — empty when rec itself is
+// hidden (a hidden row has no siblings of its own to fan out to) or when no
+// other row shares the SubID (the common single-inbound case).
+func (s *ClientService) hiddenSiblingEmails(rec *model.ClientRecord) ([]string, error) {
+	if rec.Hidden || rec.SubID == "" {
+		return nil, nil
+	}
+	var emails []string
+	if err := database.GetDB().Model(&model.ClientRecord{}).
+		Where("sub_id = ? AND hidden = ? AND id <> ?", rec.SubID, true, rec.Id).
+		Pluck("email", &emails).Error; err != nil {
+		return nil, err
+	}
+	return emails, nil
 }
 
 func (s *ClientService) BulkResetTraffic(inboundSvc *InboundService, emails []string) (int, error) {
@@ -79,12 +115,29 @@ func (s *ClientService) BulkResetTraffic(inboundSvc *InboundService, emails []st
 		return 0, nil
 	}
 
+	// Fan each visible email out to its hidden per-inbound siblings (see
+	// ClientService.Create / ResetTrafficByEmail) so a multi-inbound
+	// client's whole group is reset, not just the row the caller named.
 	for _, e := range cleanEmails {
 		rec, err := s.GetRecordByEmail(nil, e)
-		if err == nil && !rec.Enable {
+		if err != nil {
+			continue
+		}
+		if !rec.Enable {
 			updated := rec.ToClient()
 			updated.Enable = true
 			_, _ = s.Update(inboundSvc, rec.Id, *updated)
+		}
+		siblings, sErr := s.hiddenSiblingEmails(rec)
+		if sErr != nil {
+			return 0, sErr
+		}
+		for _, sib := range siblings {
+			if _, dup := seen[sib]; dup {
+				continue
+			}
+			seen[sib] = struct{}{}
+			cleanEmails = append(cleanEmails, sib)
 		}
 	}
 

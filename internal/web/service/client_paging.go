@@ -223,6 +223,23 @@ func (s *ClientService) ListPaged(inboundSvc *InboundService, settingSvc *Settin
 	}, nil
 }
 
+// isClientOnline reports a client as online if EITHER its own email or any
+// of its hidden per-inbound siblings (see ClientWithAttachments.HiddenEmails)
+// is in onlineSet. Xray reports online status per email, and a multi-inbound
+// client's traffic could be flowing through any one of its hidden
+// identities — the visible row must show online whenever any of them is.
+func isClientOnline(c ClientWithAttachments, onlineSet map[string]struct{}) bool {
+	if _, ok := onlineSet[c.Email]; ok {
+		return true
+	}
+	for _, e := range c.HiddenEmails {
+		if _, ok := onlineSet[e]; ok {
+			return true
+		}
+	}
+	return false
+}
+
 func buildClientsSummary(all []ClientWithAttachments, onlineSet map[string]struct{}, nowMs, expireDiffMs, trafficDiffBytes int64) ClientsSummary {
 	s := ClientsSummary{
 		Total:    len(all),
@@ -239,7 +256,7 @@ func buildClientsSummary(all []ClientWithAttachments, onlineSet map[string]struc
 		exhausted := c.TotalGB > 0 && used >= c.TotalGB
 		expired := c.ExpiryTime > 0 && c.ExpiryTime <= nowMs
 		if c.Enable {
-			if _, ok := onlineSet[c.Email]; ok {
+			if isClientOnline(c, onlineSet) {
 				s.Online = append(s.Online, c.Email)
 			}
 		}
@@ -472,8 +489,7 @@ func clientMatchesBucket(c ClientWithAttachments, bucket string, onlineSet map[s
 		if onlineSet == nil {
 			return false
 		}
-		_, ok := onlineSet[c.Email]
-		return ok && c.Enable
+		return isClientOnline(c, onlineSet) && c.Enable
 	case "depleted":
 		return exhausted || expired
 	case "deactive":

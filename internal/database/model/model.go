@@ -650,6 +650,24 @@ type ClientRecord struct {
 	Reset        int    `json:"reset" gorm:"default:0"`
 	CreatedAt    int64  `json:"createdAt" gorm:"autoCreateTime:milli"`
 	UpdatedAt    int64  `json:"updatedAt" gorm:"autoUpdateTime:milli"`
+
+	// Hidden marks a row the admin never sees or manages directly: when a
+	// client is attached to several inbounds, every inbound beyond the
+	// first gets its own hidden ClientRecord (random email, unrelated to
+	// anything the admin typed) sharing the visible row's SubID, so each
+	// inbound's traffic can be scaled by its own independent TrafficRatio
+	// without ambiguity — Xray only reports usage per email, never per
+	// email-per-inbound. A hidden row carries no quota of its own
+	// (TotalGB/ExpiryTime stay 0); the combined quota is enforced against
+	// the visible row's limits using the whole group's summed usage.
+	// False (the column default) is both Go's zero value and the correct
+	// behavior for every row created before this feature, so nothing
+	// changes for existing single-inbound clients. Kept inverted (Hidden,
+	// not IsPrimary/IsVisible) deliberately: a `default:true` bool tag
+	// cannot be forced back to false through GORM's zero-value Create
+	// path, since GORM cannot tell an explicit false apart from an unset
+	// field and always substitutes the column default for either.
+	Hidden bool `json:"-" gorm:"column:hidden;default:false;index:idx_client_record_hidden"`
 }
 
 func (ClientRecord) TableName() string { return "clients" }

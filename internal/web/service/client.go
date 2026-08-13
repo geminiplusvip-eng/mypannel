@@ -22,6 +22,13 @@ type ClientWithAttachments struct {
 	model.ClientRecord
 	InboundIds []int               `json:"inboundIds"`
 	Traffic    *xray.ClientTraffic `json:"traffic,omitempty"`
+	// HiddenEmails lists the technical identities (model.ClientRecord.Hidden)
+	// folded into this visible row by List() — the extra inbounds beyond the
+	// first that a multi-inbound client is attached to. Internal only: never
+	// serialized (the whole point of Hidden is that these emails are never
+	// shown), used solely so online-status checks can OR across the group
+	// instead of only checking the visible row's own email.
+	HiddenEmails []string `json:"-"`
 }
 
 // MarshalJSON is required because model.ClientRecord defines its own

@@ -54,6 +54,11 @@ type SubService struct {
 	// doesn't own its row (multi-inbound subscriptions). Filled in
 	// getInboundsBySubId; reset per request in PrepareForRequest.
 	statsByEmail map[string]xray.ClientTraffic
+	// displayEmailCache memoizes displayEmailFor within one request so a
+	// subscription with many hidden per-inbound identities (see
+	// model.ClientRecord.Hidden) doesn't re-query the DB for every link.
+	// Reset per request in PrepareForRequest.
+	displayEmailCache map[string]string
 }
 
 // NewSubService creates a new subscription service with the given configuration.
@@ -86,6 +91,7 @@ func (s *SubService) PrepareForRequest(host string) {
 	s.address = host
 	s.usageShown = map[string]bool{}
 	s.statsByEmail = map[string]xray.ClientTraffic{}
+	s.displayEmailCache = map[string]string{}
 	s.loadNodes()
 	s.loadRemarkSettings()
 }
@@ -272,6 +278,41 @@ func (s *SubService) inboundLinks(inbound *model.Inbound) []string {
 		out = append(out, splitLinkLines(link)...)
 	}
 	return out
+}
+
+// displayEmailFor returns the email the customer should actually see for a
+// given technical identity. A visible (non-hidden) email is returned as-is —
+// the overwhelming common case, resolved with zero DB work. A hidden
+// identity (model.ClientRecord.Hidden — an inbound beyond the first one a
+// multi-inbound client is attached to, see ClientService.Create) resolves to
+// its group's one visible client sharing the same SubID, so the customer
+// never sees an opaque per-inbound technical email in a share link, remark,
+// or subscription display. Falls back to the input email unchanged if
+// anything about that lookup fails, so a lookup error never blanks a link.
+func (s *SubService) displayEmailFor(email string) string {
+	if email == "" {
+		return email
+	}
+	if s.displayEmailCache == nil {
+		s.displayEmailCache = map[string]string{}
+	}
+	if cached, ok := s.displayEmailCache[email]; ok {
+		return cached
+	}
+	resolved := email
+	var rec model.ClientRecord
+	if err := database.GetDB().Where("email = ?", email).First(&rec).Error; err == nil {
+		if rec.Hidden && rec.SubID != "" {
+			var visible model.ClientRecord
+			if verr := database.GetDB().
+				Where("sub_id = ? AND hidden = ?", rec.SubID, false).
+				First(&visible).Error; verr == nil && visible.Email != "" {
+				resolved = visible.Email
+			}
+		}
+	}
+	s.displayEmailCache[email] = resolved
+	return resolved
 }
 
 // AggregateTrafficByEmails resolves traffic for every email in one
@@ -1727,7 +1768,7 @@ func (s *SubService) genRemark(inbound *model.Inbound, email string, extra strin
 	if s.remarkTemplate != "" {
 		return s.genTemplatedRemark(inbound, s.lookupClient(inbound, email), extra, transport)
 	}
-	return fallbackRemark(inbound.Remark, extra, email)
+	return fallbackRemark(inbound.Remark, extra, s.displayEmailFor(email))
 }
 
 func fallbackRemark(parts ...string) string {
