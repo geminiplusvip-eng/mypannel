@@ -1695,6 +1695,13 @@ export const SCHEMAS: Record<string, unknown> = {
         "description": "Total traffic limit in bytes",
         "type": "integer"
       },
+      "trafficRatio": {
+        "description": "TrafficRatio is an accounting multiplier applied to traffic recorded\nthrough this inbound going forward: 1 (default) leaves accounting\nunchanged, 2 counts every byte twice against the consuming client's and\nthis inbound's quota. It never touches already-persisted up/down totals\nand never affects the real bytes Xray forwards — it only scales the delta\nat the moment new usage is added (see InboundService.AddTraffic).",
+        "example": 1,
+        "exclusiveMinimum": true,
+        "minimum": 0,
+        "type": "number"
+      },
       "trafficReset": {
         "description": "Traffic reset schedule",
         "enum": [
@@ -1730,6 +1737,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "subSortIndex",
       "tag",
       "total",
+      "trafficRatio",
       "trafficReset",
       "up"
     ],
