@@ -696,6 +696,11 @@ func wireInbound(ib *model.Inbound, remoteNodeID int) url.Values {
 	if ib.TrafficReset != "" {
 		v.Set("trafficReset", ib.TrafficReset)
 	}
+	ratio := ib.TrafficRatio
+	if ratio <= 0 {
+		ratio = 1
+	}
+	v.Set("trafficRatio", strconv.FormatFloat(ratio, 'f', -1, 64))
 	return v
 }
 

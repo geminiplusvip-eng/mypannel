@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -17,6 +18,17 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
+
+// scaleTrafficDelta multiplies a single incoming traffic delta (never the
+// persisted cumulative total) by ratio, rounding to the nearest byte rather
+// than truncating so a fractional ratio like 1.5 does not systematically
+// undercount across many small polling ticks.
+func scaleTrafficDelta(delta int64, ratio float64) int64 {
+	if delta == 0 || ratio == 1 {
+		return delta
+	}
+	return int64(math.Round(float64(delta) * ratio))
+}
 
 func (s *InboundService) AddTraffic(inboundTraffics []*xray.Traffic, clientTraffics []*xray.ClientTraffic) (needRestart bool, clientsDisabled bool, err error) {
 	var disabledNodeIDs []int
@@ -82,14 +94,27 @@ func (s *InboundService) addInboundTraffic(tx *gorm.DB, traffics []*xray.Traffic
 		return nil
 	}
 
-	var err error
+	tags := make([]string, 0, len(traffics))
+	for _, traffic := range traffics {
+		if traffic.IsInbound {
+			tags = append(tags, traffic.Tag)
+		}
+	}
+	ratioByTag, err := s.inboundTrafficRatioByTag(tx, tags)
+	if err != nil {
+		return err
+	}
 
 	for _, traffic := range traffics {
 		if traffic.IsInbound {
+			ratio := ratioByTag[traffic.Tag]
+			if ratio <= 0 {
+				ratio = 1
+			}
 			err = tx.Model(&model.Inbound{}).Where("tag = ? AND node_id IS NULL", traffic.Tag).
 				Updates(map[string]any{
-					"up":   gorm.Expr("up + ?", traffic.Up),
-					"down": gorm.Expr("down + ?", traffic.Down),
+					"up":   gorm.Expr("up + ?", scaleTrafficDelta(traffic.Up, ratio)),
+					"down": gorm.Expr("down + ?", scaleTrafficDelta(traffic.Down, ratio)),
 				}).Error
 			if err != nil {
 				return err
@@ -97,6 +122,82 @@ func (s *InboundService) addInboundTraffic(tx *gorm.DB, traffics []*xray.Traffic
 		}
 	}
 	return nil
+}
+
+// inboundTrafficRatioByTag looks up the traffic-accounting multiplier for
+// each of the given inbound tags, scoped to this panel's own local inbounds
+// (node_id IS NULL) — the only ones this poll's stats can have come from.
+// Scoped to just the tags in the current poll batch rather than every
+// inbound in the database, so the extra query this adds stays proportional
+// to how many inbounds actually moved traffic this tick, not to the total
+// number of inbounds configured on the panel.
+func (s *InboundService) inboundTrafficRatioByTag(tx *gorm.DB, tags []string) (map[string]float64, error) {
+	uniq := uniqueNonEmptyStrings(tags)
+	if len(uniq) == 0 {
+		return map[string]float64{}, nil
+	}
+	var rows []struct {
+		Tag          string
+		TrafficRatio float64
+	}
+	if err := tx.Model(&model.Inbound{}).
+		Select("tag", "traffic_ratio").
+		Where("tag IN ? AND node_id IS NULL", uniq).
+		Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	out := make(map[string]float64, len(rows))
+	for _, r := range rows {
+		ratio := r.TrafficRatio
+		if ratio <= 0 {
+			ratio = 1
+		}
+		out[r.Tag] = ratio
+	}
+	return out, nil
+}
+
+// clientTrafficRatioByEmail resolves the traffic-accounting multiplier to
+// apply to each email's reported delta. Xray's user>>>email stat aggregates
+// traffic across every inbound the client is attached to without saying which
+// inbound carried which byte, so a client attached to several local inbounds
+// with different ratios cannot be split proportionally — this picks the
+// highest ratio among the client's local inbounds. That is a deliberate,
+// conservative choice: it never under-counts a client's usage against their
+// quota, which matters more here than exact per-inbound precision for a
+// shared-identity edge case. A client attached to exactly one local inbound
+// (the common case this feature targets) always gets exactly that inbound's
+// ratio.
+func (s *InboundService) clientTrafficRatioByEmail(tx *gorm.DB, emails []string) (map[string]float64, error) {
+	uniq := uniqueNonEmptyStrings(emails)
+	if len(uniq) == 0 {
+		return map[string]float64{}, nil
+	}
+	out := make(map[string]float64, len(uniq))
+	for _, batch := range chunkStrings(uniq, sqliteMaxVars) {
+		var rows []struct {
+			Email        string
+			TrafficRatio float64
+		}
+		if err := tx.Table("client_inbounds").
+			Select("clients.email AS email, inbounds.traffic_ratio AS traffic_ratio").
+			Joins("JOIN clients ON clients.id = client_inbounds.client_id").
+			Joins("JOIN inbounds ON inbounds.id = client_inbounds.inbound_id").
+			Where("clients.email IN ? AND inbounds.node_id IS NULL", batch).
+			Scan(&rows).Error; err != nil {
+			return nil, err
+		}
+		for _, r := range rows {
+			ratio := r.TrafficRatio
+			if ratio <= 0 {
+				ratio = 1
+			}
+			if cur, ok := out[r.Email]; !ok || ratio > cur {
+				out[r.Email] = ratio
+			}
+		}
+	}
+	return out, nil
 }
 
 func (s *InboundService) addClientTraffic(tx *gorm.DB, traffics []*xray.ClientTraffic) (err error) {
@@ -134,6 +235,11 @@ func (s *InboundService) addClientTraffic(tx *gorm.DB, traffics []*xray.ClientTr
 		return err
 	}
 
+	ratioByEmail, err := s.clientTrafficRatioByEmail(tx, emails)
+	if err != nil {
+		return err
+	}
+
 	// Index by email for O(N) merge.
 	trafficByEmail := make(map[string]*xray.ClientTraffic, len(traffics))
 	for i := range traffics {
@@ -152,12 +258,16 @@ func (s *InboundService) addClientTraffic(tx *gorm.DB, traffics []*xray.ClientTr
 		if !ok || (t.Up == 0 && t.Down == 0) {
 			continue
 		}
+		ratio := ratioByEmail[ct.Email]
+		if ratio <= 0 {
+			ratio = 1
+		}
 		if err = tx.Exec(
 			fmt.Sprintf(
 				`UPDATE client_traffics SET up = up + ?, down = down + ?, last_online = %s WHERE email = ?`,
 				database.GreatestExpr("last_online", "?"),
 			),
-			t.Up, t.Down, now, ct.Email,
+			scaleTrafficDelta(t.Up, ratio), scaleTrafficDelta(t.Down, ratio), now, ct.Email,
 		).Error; err != nil {
 			logger.Warning("AddClientTraffic update data ", err)
 		}

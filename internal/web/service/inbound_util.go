@@ -17,6 +17,19 @@ func normalizeSubSortIndex(v int) int {
 	return v
 }
 
+// normalizeInboundTrafficRatio guards the traffic-accounting multiplier
+// against zero/negative values, which would otherwise erase (0) or reverse
+// the sign of (negative) every client's recorded usage on that inbound. Zero
+// and negative values arrive from clients that predate the field (an omitted
+// form key binds the float64 to 0) or from a mistaken manual edit; both are
+// treated as "no multiplier" rather than persisted as-is.
+func normalizeInboundTrafficRatio(v float64) float64 {
+	if v <= 0 {
+		return 1
+	}
+	return v
+}
+
 // uniqueNonEmptyStrings returns a deduplicated copy of in with empty strings
 // removed, preserving the order of first occurrence.
 func uniqueNonEmptyStrings(in []string) []string {
