@@ -239,6 +239,12 @@ export const ApiTokenViewSchema = z.object({
 });
 export type ApiTokenView = z.infer<typeof ApiTokenViewSchema>;
 
+export const BulkCreateReportSchema = z.object({
+  email: z.string(),
+  reason: z.string(),
+});
+export type BulkCreateReport = z.infer<typeof BulkCreateReportSchema>;
+
 export const ClientSchema = z.object({
   allowedIPs: z.array(z.string()).optional(),
   auth: z.string().optional(),
@@ -285,6 +291,7 @@ export const ClientRecordSchema = z.object({
   flow: z.string(),
   group: z.string(),
   id: z.number().int(),
+  isTest: z.boolean(),
   keepAlive: z.number().int(),
   limitIp: z.number().int(),
   password: z.string(),
@@ -295,6 +302,8 @@ export const ClientRecordSchema = z.object({
   reverse: z.unknown(),
   security: z.string(),
   subId: z.string(),
+  testBatchId: z.string().optional(),
+  testSequence: z.number().int().optional(),
   tgId: z.number().int(),
   totalGB: z.number().int(),
   updatedAt: z.number().int(),
@@ -538,6 +547,69 @@ export const SettingSchema = z.object({
   value: z.string(),
 });
 export type Setting = z.infer<typeof SettingSchema>;
+
+export const TestConfigBatchSummarySchema = z.object({
+  batchId: z.string(),
+  count: z.number().int(),
+  createdAt: z.number().int(),
+  end: z.number().int(),
+  start: z.number().int(),
+});
+export type TestConfigBatchSummary = z.infer<typeof TestConfigBatchSummarySchema>;
+
+export const TestConfigCreateRequestSchema = z.object({
+  allowedIPs: z.array(z.string()).optional(),
+  auth: z.string().optional(),
+  comment: z.string(),
+  created_at: z.number().int().optional(),
+  email: z.string(),
+  enable: z.boolean(),
+  end: z.number().int(),
+  expiryTime: z.number().int(),
+  flow: z.string().optional(),
+  group: z.string().optional(),
+  id: z.string().optional(),
+  inboundIds: z.array(z.number().int()),
+  includeDirect: z.boolean(),
+  keepAlive: z.number().int().optional(),
+  limitIp: z.number().int(),
+  password: z.string().optional(),
+  preSharedKey: z.string().optional(),
+  prefix: z.string(),
+  privateKey: z.string().optional(),
+  publicKey: z.string().optional(),
+  reset: z.number().int(),
+  reverse: z.lazy(() => ClientReverseSchema).nullable().optional(),
+  security: z.string(),
+  start: z.number().int(),
+  subId: z.string(),
+  tgId: z.number().int(),
+  totalGB: z.number().int(),
+  updated_at: z.number().int().optional(),
+});
+export type TestConfigCreateRequest = z.infer<typeof TestConfigCreateRequestSchema>;
+
+export const TestConfigCreateResultSchema = z.object({
+  batchId: z.string(),
+  created: z.array(z.lazy(() => TestConfigCreatedItemSchema)),
+  requested: z.number().int(),
+  skipped: z.array(z.lazy(() => BulkCreateReportSchema)).optional(),
+});
+export type TestConfigCreateResult = z.infer<typeof TestConfigCreateResultSchema>;
+
+export const TestConfigCreatedItemSchema = z.object({
+  email: z.string(),
+  links: z.array(z.string()),
+  sequence: z.number().int(),
+  subId: z.string(),
+  warning: z.string().optional(),
+});
+export type TestConfigCreatedItem = z.infer<typeof TestConfigCreatedItemSchema>;
+
+export const TestConfigDeleteResultSchema = z.object({
+  deleted: z.number().int(),
+});
+export type TestConfigDeleteResult = z.infer<typeof TestConfigDeleteResultSchema>;
 
 export const UserSchema = z.object({
   id: z.number().int(),

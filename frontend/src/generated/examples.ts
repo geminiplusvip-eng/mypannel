@@ -213,6 +213,10 @@ export const EXAMPLES: Record<string, unknown> = {
     "name": "central-panel-a",
     "token": "new-token-string"
   },
+  "BulkCreateReport": {
+    "email": "",
+    "reason": ""
+  },
   "Client": {
     "allowedIPs": [
       ""
@@ -257,6 +261,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "flow": "",
     "group": "",
     "id": 0,
+    "isTest": false,
     "keepAlive": 0,
     "limitIp": 0,
     "password": "",
@@ -267,6 +272,8 @@ export const EXAMPLES: Record<string, unknown> = {
     "reverse": null,
     "security": "",
     "subId": "",
+    "testBatchId": "",
+    "testSequence": 0,
     "tgId": 0,
     "totalGB": 0,
     "updatedAt": 0,
@@ -507,6 +514,80 @@ export const EXAMPLES: Record<string, unknown> = {
     "id": 0,
     "key": "",
     "value": ""
+  },
+  "TestConfigBatchSummary": {
+    "batchId": "f1f5a3f2-eedf-43d2-86ce-993ae7134d88",
+    "count": 100,
+    "createdAt": 1756296000000,
+    "end": 100,
+    "start": 1
+  },
+  "TestConfigCreateRequest": {
+    "allowedIPs": [
+      ""
+    ],
+    "auth": "",
+    "comment": "",
+    "created_at": 0,
+    "email": "",
+    "enable": false,
+    "end": 100,
+    "expiryTime": 0,
+    "flow": "",
+    "group": "",
+    "id": "",
+    "inboundIds": [
+      0
+    ],
+    "includeDirect": true,
+    "keepAlive": 0,
+    "limitIp": 0,
+    "password": "",
+    "preSharedKey": "",
+    "prefix": "test-",
+    "privateKey": "",
+    "publicKey": "",
+    "reset": 0,
+    "reverse": null,
+    "security": "",
+    "start": 1,
+    "subId": "",
+    "tgId": 0,
+    "totalGB": 0,
+    "updated_at": 0
+  },
+  "TestConfigCreateResult": {
+    "batchId": "f1f5a3f2-eedf-43d2-86ce-993ae7134d88",
+    "created": [
+      {
+        "email": "test-1",
+        "links": [
+          ""
+        ],
+        "sequence": 1,
+        "subId": "c8wjr2p9k4m6x1qa",
+        "warning": ""
+      }
+    ],
+    "requested": 100,
+    "skipped": [
+      {
+        "email": "",
+        "reason": ""
+      }
+    ]
+  },
+  "TestConfigCreatedItem": {
+    "email": "test-1",
+    "links": [
+      ""
+    ],
+    "sequence": 1,
+    "subId": "c8wjr2p9k4m6x1qa",
+    "warning": ""
+  },
+  "TestConfigDeleteResult": {
+    "deleted": 100
   },
   "User": {
     "id": 0,

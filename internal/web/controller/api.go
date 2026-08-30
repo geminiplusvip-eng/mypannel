@@ -86,6 +86,9 @@ func (a *APIController) initRouter(g *gin.RouterGroup) {
 	NewClientController(clients)
 	NewGroupController(clients)
 
+	testConfigs := api.Group("/test-configs")
+	NewTestConfigController(testConfigs)
+
 	// Server API
 	server := api.Group("/server")
 	a.serverController = NewServerController(server)

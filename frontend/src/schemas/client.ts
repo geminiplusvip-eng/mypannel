@@ -39,6 +39,9 @@ export const ClientRecordSchema = z.object({
   keepAlive: z.number().optional(),
   createdAt: z.number().optional(),
   updatedAt: z.number().optional(),
+  isTest: z.boolean().optional(),
+  testBatchId: z.string().optional(),
+  testSequence: z.number().int().optional(),
 }).loose();
 
 export const InboundOptionSchema = z.object({

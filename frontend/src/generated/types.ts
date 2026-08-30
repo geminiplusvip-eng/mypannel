@@ -223,6 +223,11 @@ export interface ApiTokenView {
   token?: string;
 }
 
+export interface BulkCreateReport {
+  email: string;
+  reason: string;
+}
+
 export interface Client {
   allowedIPs?: string[];
   auth?: string;
@@ -267,6 +272,7 @@ export interface ClientRecord {
   flow: string;
   group: string;
   id: number;
+  isTest: boolean;
   keepAlive: number;
   limitIp: number;
   password: string;
@@ -277,6 +283,8 @@ export interface ClientRecord {
   reverse: unknown;
   security: string;
   subId: string;
+  testBatchId?: string;
+  testSequence?: number;
   tgId: number;
   totalGB: number;
   updatedAt: number;
@@ -503,6 +511,64 @@ export interface Setting {
   id: number;
   key: string;
   value: string;
+}
+
+export interface TestConfigBatchSummary {
+  batchId: string;
+  count: number;
+  createdAt: number;
+  end: number;
+  start: number;
+}
+
+export interface TestConfigCreateRequest {
+  allowedIPs?: string[];
+  auth?: string;
+  comment: string;
+  created_at?: number;
+  email: string;
+  enable: boolean;
+  end: number;
+  expiryTime: number;
+  flow?: string;
+  group?: string;
+  id?: string;
+  inboundIds: number[];
+  includeDirect: boolean;
+  keepAlive?: number;
+  limitIp: number;
+  password?: string;
+  preSharedKey?: string;
+  prefix: string;
+  privateKey?: string;
+  publicKey?: string;
+  reset: number;
+  reverse?: ClientReverse | null;
+  security: string;
+  start: number;
+  subId: string;
+  tgId: number;
+  totalGB: number;
+  updated_at?: number;
+}
+
+export interface TestConfigCreateResult {
+  batchId: string;
+  created: TestConfigCreatedItem[];
+  requested: number;
+  skipped?: BulkCreateReport[];
+}
+
+export interface TestConfigCreatedItem {
+  email: string;
+  links: string[];
+  sequence: number;
+  subId: string;
+  warning?: string;
+}
+
+export interface TestConfigDeleteResult {
+  deleted: number;
 }
 
 export interface User {

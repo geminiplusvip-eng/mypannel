@@ -650,6 +650,9 @@ type ClientRecord struct {
 	Reset        int    `json:"reset" gorm:"default:0"`
 	CreatedAt    int64  `json:"createdAt" gorm:"autoCreateTime:milli"`
 	UpdatedAt    int64  `json:"updatedAt" gorm:"autoUpdateTime:milli"`
+	IsTest       bool   `json:"isTest" gorm:"column:is_test;default:false;index:idx_client_record_test"`
+	TestBatchID  string `json:"testBatchId,omitempty" gorm:"column:test_batch_id;default:'';index:idx_client_record_test_batch"`
+	TestSequence int    `json:"testSequence,omitempty" gorm:"column:test_sequence;default:0"`
 
 	// Hidden marks a row the admin never sees or manages directly: when a
 	// client is attached to several inbounds, every inbound beyond the

@@ -1063,6 +1063,21 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "BulkCreateReport": {
+    "properties": {
+      "email": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "email",
+      "reason"
+    ],
+    "type": "object"
+  },
   "Client": {
     "description": "Client represents a client configuration for Xray inbounds with traffic limits and settings.",
     "properties": {
@@ -1231,6 +1246,9 @@ export const SCHEMAS: Record<string, unknown> = {
       "id": {
         "type": "integer"
       },
+      "isTest": {
+        "type": "boolean"
+      },
       "keepAlive": {
         "type": "integer"
       },
@@ -1259,6 +1277,12 @@ export const SCHEMAS: Record<string, unknown> = {
       "subId": {
         "type": "string"
       },
+      "testBatchId": {
+        "type": "string"
+      },
+      "testSequence": {
+        "type": "integer"
+      },
       "tgId": {
         "type": "integer"
       },
@@ -1283,6 +1307,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "flow",
       "group",
       "id",
+      "isTest",
       "keepAlive",
       "limitIp",
       "password",
@@ -2299,6 +2324,251 @@ export const SCHEMAS: Record<string, unknown> = {
       "id",
       "key",
       "value"
+    ],
+    "type": "object"
+  },
+  "TestConfigBatchSummary": {
+    "properties": {
+      "batchId": {
+        "example": "f1f5a3f2-eedf-43d2-86ce-993ae7134d88",
+        "type": "string"
+      },
+      "count": {
+        "example": 100,
+        "type": "integer"
+      },
+      "createdAt": {
+        "example": 1756296000000,
+        "type": "integer"
+      },
+      "end": {
+        "example": 100,
+        "type": "integer"
+      },
+      "start": {
+        "example": 1,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "batchId",
+      "count",
+      "createdAt",
+      "end",
+      "start"
+    ],
+    "type": "object"
+  },
+  "TestConfigCreateRequest": {
+    "properties": {
+      "allowedIPs": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "auth": {
+        "description": "Auth password (Hysteria)",
+        "type": "string"
+      },
+      "comment": {
+        "description": "Client comment",
+        "type": "string"
+      },
+      "created_at": {
+        "description": "Creation timestamp",
+        "type": "integer"
+      },
+      "email": {
+        "description": "Client email identifier",
+        "type": "string"
+      },
+      "enable": {
+        "description": "Whether the client is enabled",
+        "type": "boolean"
+      },
+      "end": {
+        "example": 100,
+        "type": "integer"
+      },
+      "expiryTime": {
+        "description": "Expiration timestamp",
+        "type": "integer"
+      },
+      "flow": {
+        "description": "Flow control (XTLS)",
+        "type": "string"
+      },
+      "group": {
+        "description": "Logical grouping label",
+        "type": "string"
+      },
+      "id": {
+        "description": "Unique client identifier",
+        "type": "string"
+      },
+      "inboundIds": {
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
+      },
+      "includeDirect": {
+        "example": true,
+        "type": "boolean"
+      },
+      "keepAlive": {
+        "type": "integer"
+      },
+      "limitIp": {
+        "description": "IP limit for this client",
+        "type": "integer"
+      },
+      "password": {
+        "description": "Client password",
+        "type": "string"
+      },
+      "preSharedKey": {
+        "type": "string"
+      },
+      "prefix": {
+        "example": "test-",
+        "type": "string"
+      },
+      "privateKey": {
+        "type": "string"
+      },
+      "publicKey": {
+        "type": "string"
+      },
+      "reset": {
+        "description": "Reset period in days",
+        "type": "integer"
+      },
+      "reverse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ClientReverse"
+          }
+        ],
+        "description": "VLESS simple reverse proxy settings",
+        "nullable": true
+      },
+      "security": {
+        "description": "Security method (e.g., \"auto\", \"aes-128-gcm\")",
+        "type": "string"
+      },
+      "start": {
+        "example": 1,
+        "type": "integer"
+      },
+      "subId": {
+        "description": "Subscription identifier",
+        "type": "string"
+      },
+      "tgId": {
+        "description": "Telegram user ID for notifications",
+        "type": "integer"
+      },
+      "totalGB": {
+        "description": "Total traffic limit in GB",
+        "type": "integer"
+      },
+      "updated_at": {
+        "description": "Last update timestamp",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "comment",
+      "email",
+      "enable",
+      "end",
+      "expiryTime",
+      "inboundIds",
+      "includeDirect",
+      "limitIp",
+      "prefix",
+      "reset",
+      "security",
+      "start",
+      "subId",
+      "tgId",
+      "totalGB"
+    ],
+    "type": "object"
+  },
+  "TestConfigCreateResult": {
+    "properties": {
+      "batchId": {
+        "example": "f1f5a3f2-eedf-43d2-86ce-993ae7134d88",
+        "type": "string"
+      },
+      "created": {
+        "items": {
+          "$ref": "#/components/schemas/TestConfigCreatedItem"
+        },
+        "type": "array"
+      },
+      "requested": {
+        "example": 100,
+        "type": "integer"
+      },
+      "skipped": {
+        "items": {
+          "$ref": "#/components/schemas/BulkCreateReport"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "batchId",
+      "created",
+      "requested"
+    ],
+    "type": "object"
+  },
+  "TestConfigCreatedItem": {
+    "properties": {
+      "email": {
+        "example": "test-1",
+        "type": "string"
+      },
+      "links": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "sequence": {
+        "example": 1,
+        "type": "integer"
+      },
+      "subId": {
+        "example": "c8wjr2p9k4m6x1qa",
+        "type": "string"
+      },
+      "warning": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "email",
+      "links",
+      "sequence",
+      "subId"
+    ],
+    "type": "object"
+  },
+  "TestConfigDeleteResult": {
+    "properties": {
+      "deleted": {
+        "example": 100,
+        "type": "integer"
+      }
+    },
+    "required": [
+      "deleted"
     ],
     "type": "object"
   },

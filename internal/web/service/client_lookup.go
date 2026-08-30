@@ -166,9 +166,17 @@ func (s *ClientService) GetGroupedInboundIdsForRecord(rec *model.ClientRecord) (
 // TotalGB/ExpiryTime/Comment/etc. always come from the visible row, since
 // hidden rows carry no quota of their own.
 func (s *ClientService) List() ([]ClientWithAttachments, error) {
+	return s.listByTestKind(false)
+}
+
+func (s *ClientService) ListTestConfigs() ([]ClientWithAttachments, error) {
+	return s.listByTestKind(true)
+}
+
+func (s *ClientService) listByTestKind(isTest bool) ([]ClientWithAttachments, error) {
 	db := database.GetDB()
 	var rows []model.ClientRecord
-	if err := db.Order("id ASC").Find(&rows).Error; err != nil {
+	if err := db.Where("is_test = ?", isTest).Order("id ASC").Find(&rows).Error; err != nil {
 		return nil, err
 	}
 	if len(rows) == 0 {

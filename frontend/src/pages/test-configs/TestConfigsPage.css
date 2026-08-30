@@ -1,0 +1,378 @@
+.test-configs-page {
+  padding: 4px 4px 28px;
+}
+
+.test-configs-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.test-configs-heading .ant-typography {
+  margin: 0;
+}
+
+.test-configs-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 16px;
+  color: var(--ant-color-primary);
+  background: color-mix(in srgb, var(--ant-color-primary) 14%, transparent);
+  font-size: 26px;
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--ant-color-primary) 16%, transparent);
+}
+
+.test-configs-form-card,
+.test-configs-result-card {
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--ant-color-primary) 12%, var(--ant-color-border-secondary));
+  box-shadow: 0 14px 40px color-mix(in srgb, var(--ant-color-bg-base) 80%, transparent);
+}
+
+.test-configs-prefix-hint {
+  margin: -6px 0 20px;
+  border-color: color-mix(in srgb, var(--ant-color-info) 24%, transparent);
+  background: color-mix(in srgb, var(--ant-color-info-bg) 78%, transparent);
+}
+
+.test-configs-output-options {
+  margin-bottom: 18px;
+  background: var(--ant-color-fill-quaternary);
+}
+
+.test-configs-output-options .ant-col {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.test-configs-output-options .ant-alert {
+  margin-top: 12px;
+}
+
+.test-configs-submit {
+  height: 46px;
+}
+
+.test-configs-result-card {
+  position: sticky;
+  top: 16px;
+}
+
+.test-configs-empty {
+  display: flex;
+  min-height: 360px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.test-configs-empty .anticon {
+  color: var(--ant-color-text-quaternary);
+  font-size: 52px;
+}
+
+.test-configs-result-card .ant-alert {
+  margin: 16px 0;
+  white-space: pre-line;
+}
+
+.test-configs-preview {
+  margin-top: 16px;
+  direction: ltr;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  line-height: 1.65;
+  text-align: left;
+}
+
+.test-configs-actions {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.test-configs-library {
+  margin-top: 20px;
+  border: 1px solid color-mix(in srgb, var(--ant-color-primary) 14%, var(--ant-color-border-secondary));
+  background:
+    radial-gradient(circle at 8% 0%, color-mix(in srgb, var(--ant-color-primary) 9%, transparent), transparent 34%),
+    var(--ant-color-bg-container);
+  box-shadow: 0 18px 55px color-mix(in srgb, var(--ant-color-bg-base) 76%, transparent);
+}
+
+.test-configs-library-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.test-configs-library-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.test-configs-library-title .ant-typography {
+  margin: 0;
+}
+
+.test-configs-library-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--ant-color-primary) 24%, transparent);
+  border-radius: 14px;
+  color: var(--ant-color-primary);
+  background: color-mix(in srgb, var(--ant-color-primary) 11%, transparent);
+  font-size: 21px;
+}
+
+.test-configs-history-search {
+  width: min(280px, 68vw);
+}
+
+.test-configs-library .ant-list-item {
+  height: 100%;
+  margin-bottom: 0;
+}
+
+.test-configs-batch-card {
+  position: relative;
+  display: flex;
+  min-height: 250px;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--ant-color-bg-container) 94%, var(--ant-color-primary) 6%);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--ant-color-bg-base) 78%, transparent);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.test-configs-batch-card::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--ant-color-primary), var(--ant-color-info), var(--ant-color-success));
+  content: '';
+  opacity: .6;
+}
+
+.test-configs-batch-card:hover {
+  border-color: color-mix(in srgb, var(--ant-color-primary) 46%, var(--ant-color-border-secondary));
+  box-shadow: 0 16px 36px color-mix(in srgb, var(--ant-color-primary) 12%, transparent);
+  transform: translateY(-2px);
+}
+
+.test-configs-batch-card.is-active {
+  border-color: var(--ant-color-success);
+  box-shadow: 0 16px 38px color-mix(in srgb, var(--ant-color-success) 14%, transparent);
+}
+
+.test-configs-batch-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 19px 18px 13px;
+}
+
+.test-configs-batch-identity {
+  min-width: 0;
+}
+
+.test-configs-batch-prefix {
+  display: block;
+  max-width: 210px;
+  direction: ltr;
+  color: var(--ant-color-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.test-configs-batch-date {
+  margin-top: 5px;
+  color: var(--ant-color-text-tertiary);
+  font-size: 12px;
+}
+
+.test-configs-range {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 18px;
+  padding: 13px 14px;
+  border: 1px solid color-mix(in srgb, var(--ant-color-primary) 12%, transparent);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--ant-color-fill-quaternary) 74%, transparent);
+}
+
+.test-configs-range span {
+  color: var(--ant-color-text-secondary);
+  font-size: 12px;
+}
+
+.test-configs-range strong {
+  direction: ltr;
+  color: var(--ant-color-primary);
+  font-size: 18px;
+}
+
+.test-configs-range small {
+  color: var(--ant-color-text-quaternary);
+}
+
+.test-configs-batch-meta {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 13px 18px 16px;
+}
+
+.test-configs-batch-meta span {
+  display: flex;
+  flex-direction: column;
+  color: var(--ant-color-text-tertiary);
+  font-size: 11px;
+}
+
+.test-configs-batch-meta b {
+  color: var(--ant-color-text);
+  font-size: 14px;
+}
+
+.test-configs-batch-actions {
+  margin-top: auto;
+  padding: 0 18px 18px;
+}
+
+.test-configs-batch-actions > .ant-btn {
+  flex: 1;
+}
+
+.test-configs-batch-actions > .ant-btn:last-child {
+  flex: 0 0 40px;
+}
+
+.test-configs-clients {
+  margin-top: 20px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ant-color-success) 17%, var(--ant-color-border-secondary));
+  background:
+    radial-gradient(circle at 92% 0%, color-mix(in srgb, var(--ant-color-success) 10%, transparent), transparent 32%),
+    var(--ant-color-bg-container);
+  box-shadow: 0 18px 55px color-mix(in srgb, var(--ant-color-bg-base) 76%, transparent);
+}
+
+.test-configs-clients-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.test-configs-clients-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.test-configs-clients-title .ant-typography {
+  margin: 0;
+}
+
+.test-configs-clients-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--ant-color-success) 28%, transparent);
+  border-radius: 14px;
+  color: var(--ant-color-success);
+  background: color-mix(in srgb, var(--ant-color-success) 12%, transparent);
+  font-size: 21px;
+}
+
+.test-configs-client-search {
+  width: min(320px, 70vw);
+}
+
+.test-configs-clients .ant-table-wrapper {
+  overflow: hidden;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: 16px;
+}
+
+.test-configs-clients .ant-table-thead > tr > th {
+  background: color-mix(in srgb, var(--ant-color-fill-quaternary) 84%, var(--ant-color-success) 4%);
+}
+
+.test-configs-clients .ant-table-tbody > tr:hover > td {
+  background: color-mix(in srgb, var(--ant-color-success-bg) 45%, transparent);
+}
+
+.test-client-name,
+.test-client-usage {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.test-client-name > .ant-typography:first-child {
+  direction: ltr;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+  text-align: left;
+}
+
+.test-client-name > .ant-typography:last-child {
+  font-size: 11px;
+}
+
+.test-client-usage .ant-progress {
+  margin: 0;
+}
+
+@media (max-width: 1199px) {
+  .test-configs-result-card {
+    position: static;
+  }
+}
+
+@media (max-width: 767px) {
+  .test-configs-library-head {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .test-configs-clients-head {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .test-configs-library-head > .ant-space,
+  .test-configs-history-search,
+  .test-configs-clients-head > .ant-space,
+  .test-configs-client-search {
+    width: 100%;
+  }
+
+  .test-configs-library-head > .ant-space .ant-space-item:first-child,
+  .test-configs-clients-head > .ant-space .ant-space-item:first-child {
+    flex: 1;
+  }
+}

@@ -76,9 +76,15 @@ func run(root, outDir string) error {
 		{
 			Path: resolveRel(root, "internal/web/service"),
 			StructAllow: setOf(
+				"BulkCreateReport",
 				"InboundOption",
 				"ProbeResultUI",
 				"RealityScanResult",
+				"TestConfigCreateRequest",
+				"TestConfigCreatedItem",
+				"TestConfigCreateResult",
+				"TestConfigDeleteResult",
+				"TestConfigBatchSummary",
 			),
 		},
 		{

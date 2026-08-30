@@ -1,10 +1,23 @@
 package panel
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
 )
+
+func TestPanelUpdateSourceUsesCustomFork(t *testing.T) {
+	if !strings.Contains(panelUpdaterURL, panelRepository) {
+		t.Fatalf("updater URL %q does not use repository %q", panelUpdaterURL, panelRepository)
+	}
+	if !strings.Contains(panelReleaseAPIBase, panelRepository) {
+		t.Fatalf("release API %q does not use repository %q", panelReleaseAPIBase, panelRepository)
+	}
+	if strings.Contains(strings.ToLower(panelUpdaterURL+panelReleaseAPIBase), "mhsanaei/3x-ui") {
+		t.Fatal("custom build must never self-update from the upstream repository")
+	}
+}
 
 func TestIsNewerVersion(t *testing.T) {
 	cases := []struct {

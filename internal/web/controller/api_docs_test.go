@@ -89,6 +89,8 @@ func TestAPIRoutesDocumented(t *testing.T) {
 			basePath = "/panel/api/inbounds"
 		case "client.go":
 			basePath = "/panel/api/clients"
+		case "test_config.go":
+			basePath = "/panel/api/test-configs"
 		case "group.go":
 			basePath = "/panel/api/clients"
 		case "server.go":

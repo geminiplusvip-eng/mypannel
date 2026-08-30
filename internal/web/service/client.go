@@ -73,8 +73,11 @@ type ClientService struct{}
 var ErrClientNotInInbound = errors.New("client not found in inbound")
 
 type ClientCreatePayload struct {
-	Client     model.Client `json:"client"`
-	InboundIds []int        `json:"inboundIds"`
+	Client       model.Client `json:"client"`
+	InboundIds   []int        `json:"inboundIds"`
+	IsTest       bool         `json:"isTest,omitempty"`
+	TestBatchID  string       `json:"testBatchId,omitempty"`
+	TestSequence int          `json:"testSequence,omitempty"`
 }
 
 const sqlInChunk = 400

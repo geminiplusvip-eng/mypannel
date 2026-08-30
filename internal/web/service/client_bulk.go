@@ -1125,8 +1125,11 @@ func (s *ClientService) BulkCreate(inboundSvc *InboundService, payloads []Client
 	}
 
 	type prepared struct {
-		client     model.Client
-		inboundIds []int
+		client       model.Client
+		inboundIds   []int
+		isTest       bool
+		testBatchID  string
+		testSequence int
 	}
 	prep := make([]prepared, 0, len(payloads))
 	emails := make([]string, 0, len(payloads))
@@ -1179,7 +1182,13 @@ func (s *ClientService) BulkCreate(inboundSvc *InboundService, payloads []Client
 		seenEmail[le] = struct{}{}
 		seenSubID[client.SubID] = le
 
-		prep = append(prep, prepared{client: client, inboundIds: payloads[i].InboundIds})
+		prep = append(prep, prepared{
+			client:       client,
+			inboundIds:   payloads[i].InboundIds,
+			isTest:       payloads[i].IsTest,
+			testBatchID:  payloads[i].TestBatchID,
+			testSequence: payloads[i].TestSequence,
+		})
 		emails = append(emails, email)
 		subIDs = append(subIDs, client.SubID)
 	}
@@ -1228,6 +1237,7 @@ func (s *ClientService) BulkCreate(inboundSvc *InboundService, payloads []Client
 
 	byInbound := make(map[int][]model.Client)
 	idxByInbound := make(map[int][]int)
+	hiddenByInbound := make(map[int][]string)
 	inboundOrder := make([]int, 0)
 	failed := make([]bool, len(prep))
 	reason := make([]string, len(prep))
@@ -1245,8 +1255,14 @@ func (s *ClientService) BulkCreate(inboundSvc *InboundService, payloads []Client
 			continue
 		}
 
+		type targetClient struct {
+			inboundID int
+			client    model.Client
+			hidden    bool
+		}
+		targets := make([]targetClient, 0, len(prep[idx].inboundIds))
 		ok := true
-		for _, ibId := range prep[idx].inboundIds {
+		for targetIndex, ibId := range prep[idx].inboundIds {
 			ib, e := getIb(ibId)
 			if e != nil {
 				failed[idx] = true
@@ -1254,23 +1270,42 @@ func (s *ClientService) BulkCreate(inboundSvc *InboundService, payloads []Client
 				ok = false
 				break
 			}
-			if e := s.fillProtocolDefaults(&prep[idx].client, ib); e != nil {
+			perInboundClient := prep[idx].client
+			hidden := targetIndex > 0
+			if hidden {
+				generated, hiddenErr := s.spawnHiddenClientIdentity(prep[idx].client.SubID, prep[idx].client)
+				if hiddenErr != nil {
+					failed[idx] = true
+					reason[idx] = hiddenErr.Error()
+					ok = false
+					break
+				}
+				perInboundClient = *generated
+			}
+			if e := s.fillProtocolDefaults(&perInboundClient, ib); e != nil {
 				failed[idx] = true
 				reason[idx] = e.Error()
 				ok = false
 				break
 			}
+			targets = append(targets, targetClient{
+				inboundID: ibId,
+				client:    clientWithInboundFlow(perInboundClient, ib),
+				hidden:    hidden,
+			})
 		}
 		if !ok {
 			continue
 		}
-		for _, ibId := range prep[idx].inboundIds {
-			ib, _ := getIb(ibId)
-			if _, seen := byInbound[ibId]; !seen {
-				inboundOrder = append(inboundOrder, ibId)
+		for _, target := range targets {
+			if _, seen := byInbound[target.inboundID]; !seen {
+				inboundOrder = append(inboundOrder, target.inboundID)
 			}
-			byInbound[ibId] = append(byInbound[ibId], clientWithInboundFlow(prep[idx].client, ib))
-			idxByInbound[ibId] = append(idxByInbound[ibId], idx)
+			byInbound[target.inboundID] = append(byInbound[target.inboundID], target.client)
+			idxByInbound[target.inboundID] = append(idxByInbound[target.inboundID], idx)
+			if target.hidden {
+				hiddenByInbound[target.inboundID] = append(hiddenByInbound[target.inboundID], target.client.Email)
+			}
 		}
 	}
 
@@ -1283,6 +1318,11 @@ func (s *ClientService) BulkCreate(inboundSvc *InboundService, payloads []Client
 			if e == nil && nr {
 				needRestart = true
 			}
+			if e == nil && len(hiddenByInbound[ibId]) > 0 {
+				e = db.Model(&model.ClientRecord{}).
+					Where("email IN ?", hiddenByInbound[ibId]).
+					UpdateColumn("hidden", true).Error
+			}
 		}
 		if e != nil {
 			for _, idx := range idxByInbound[ibId] {
@@ -1291,6 +1331,21 @@ func (s *ClientService) BulkCreate(inboundSvc *InboundService, payloads []Client
 					reason[idx] = e.Error()
 				}
 			}
+		}
+	}
+
+	for idx := range prep {
+		if !prep[idx].isTest {
+			continue
+		}
+		if e := db.Model(&model.ClientRecord{}).
+			Where("sub_id = ?", prep[idx].client.SubID).
+			Updates(map[string]any{
+				"is_test":       true,
+				"test_batch_id": prep[idx].testBatchID,
+				"test_sequence": prep[idx].testSequence,
+			}).Error; e != nil {
+			return result, needRestart, e
 		}
 	}
 

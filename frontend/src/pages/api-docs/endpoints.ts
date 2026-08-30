@@ -889,6 +889,50 @@ export const sections: readonly Section[] = [
   },
 
   {
+    id: 'test-configs',
+    title: 'Test Configs',
+    description: 'Create isolated numbered test clients across selected inbounds and return their direct configuration links for TXT export.',
+    endpoints: [
+      {
+        method: 'POST',
+        path: '/panel/api/test-configs/create',
+        summary: 'Create a numbered batch of test clients. Every client receives independent credentials and is hidden from the normal clients page.',
+        body: '{\n  "start": 1,\n  "end": 100,\n  "prefix": "test-",\n  "client": {\n    "totalGB": 1073741824,\n    "expiryTime": 0,\n    "enable": true\n  },\n  "inboundIds": [7, 9],\n  "includeDirect": true\n}',
+        responseSchema: 'TestConfigCreateResult',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/test-configs/batches',
+        summary: 'List persisted test batches so they remain manageable after a page refresh.',
+        response: '{\n  "success": true,\n  "obj": [\n    {\n      "batchId": "f1f5a3f2-eedf-43d2-86ce-993ae7134d88",\n      "count": 100,\n      "start": 1,\n      "end": 100,\n      "createdAt": 1756296000000\n    }\n  ]\n}',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/test-configs/clients',
+        summary: 'List test clients with aggregated traffic, quota, expiry and inbound assignments for the test-client manager.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/test-configs/batch/:batchId',
+        summary: 'Reload a persisted test batch and regenerate all of its direct configuration links.',
+        params: [
+          { name: 'batchId', in: 'path', type: 'string', desc: 'Batch ID returned by the create endpoint.' },
+        ],
+        responseSchema: 'TestConfigCreateResult',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/test-configs/delete/:batchId',
+        summary: 'Delete every visible and hidden technical identity created by one test batch.',
+        params: [
+          { name: 'batchId', in: 'path', type: 'string', desc: 'Batch ID returned by the create endpoint.' },
+        ],
+        responseSchema: 'TestConfigDeleteResult',
+      },
+    ],
+  },
+
+  {
     id: 'nodes',
     title: 'Nodes',
     description:

@@ -4,6 +4,8 @@
 .cursor/
 .claude/
 .cache/
+.gocache/
+.gopath/
 .sync*
 
 # Ignore log files

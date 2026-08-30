@@ -110,6 +110,9 @@ func initModels() error {
 	if err := normalizeInboundSubSortIndex(); err != nil {
 		return err
 	}
+	if err := normalizeClientTestMetadata(); err != nil {
+		return err
+	}
 	if IsPostgres() {
 		if err := resyncPostgresSequences(db, models); err != nil {
 			log.Printf("Error resyncing postgres sequences: %v", err)
@@ -117,6 +120,16 @@ func initModels() error {
 		}
 	}
 	return nil
+}
+
+func normalizeClientTestMetadata() error {
+	return db.Model(&model.ClientRecord{}).
+		Where("is_test IS NULL OR test_batch_id IS NULL OR test_sequence IS NULL").
+		Updates(map[string]any{
+			"is_test":       false,
+			"test_batch_id": "",
+			"test_sequence": 0,
+		}).Error
 }
 
 func dropLegacyForeignKeys() error {
