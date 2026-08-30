@@ -7,8 +7,25 @@ import (
 
 type SubLinkProvider interface {
 	SubLinksForSubId(host, subId string) ([]string, error)
+	SubLinksForClients(host string, items []SubLinkBatchItem) map[string]SubLinkBatchResult
 	LinksForClient(host string, inbound *model.Inbound, email string) []string
 	LinksForInbounds(host string, inbounds []*model.Inbound) []string
+}
+
+// SubLinkBatchItem describes one technical client identity attached to one
+// inbound. Key groups all identities that belong to the same logical client
+// (normally its SubID), while DisplayEmail keeps hidden per-inbound identities
+// out of customer-facing link remarks.
+type SubLinkBatchItem struct {
+	Key          string
+	Email        string
+	DisplayEmail string
+	Inbound      *model.Inbound
+}
+
+type SubLinkBatchResult struct {
+	Links   []string
+	Warning string
 }
 
 var registeredSubLinkProvider SubLinkProvider
@@ -22,6 +39,13 @@ func (s *InboundService) GetSubLinks(host, subId string) ([]string, error) {
 		return nil, common.NewError("sub link provider not registered")
 	}
 	return registeredSubLinkProvider.SubLinksForSubId(host, subId)
+}
+
+func (s *InboundService) GetSubLinksForClients(host string, items []SubLinkBatchItem) (map[string]SubLinkBatchResult, error) {
+	if registeredSubLinkProvider == nil {
+		return nil, common.NewError("sub link provider not registered")
+	}
+	return registeredSubLinkProvider.SubLinksForClients(host, items), nil
 }
 
 func (s *InboundService) GetAllInboundLinks(host string, userId int) ([]string, error) {

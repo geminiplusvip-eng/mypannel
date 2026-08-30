@@ -216,6 +216,79 @@ func (s *ClientService) GetTestConfigBatch(inboundSvc *InboundService, batchID, 
 		Find(&rows).Error; err != nil {
 		return TestConfigCreateResult{}, err
 	}
+	if len(rows) == 0 {
+		return TestConfigCreateResult{BatchID: batchID, Created: []TestConfigCreatedItem{}}, nil
+	}
+
+	db := database.GetDB()
+	var allRows []model.ClientRecord
+	if err := db.
+		Where("is_test = ? AND test_batch_id = ?", true, batchID).
+		Order("test_sequence ASC, id ASC").
+		Find(&allRows).Error; err != nil {
+		return TestConfigCreateResult{}, err
+	}
+
+	recordIDs := make([]int, 0, len(allRows))
+	rowsBySubID := make(map[string][]model.ClientRecord, len(rows))
+	for _, row := range allRows {
+		recordIDs = append(recordIDs, row.Id)
+		rowsBySubID[row.SubID] = append(rowsBySubID[row.SubID], row)
+	}
+
+	var attachments []model.ClientInbound
+	if err := db.
+		Where("client_id IN ?", recordIDs).
+		Order("created_at ASC, inbound_id ASC").
+		Find(&attachments).Error; err != nil {
+		return TestConfigCreateResult{}, err
+	}
+	attachmentsByClient := make(map[int][]model.ClientInbound, len(allRows))
+	inboundIDSet := make(map[int]struct{})
+	for _, attachment := range attachments {
+		attachmentsByClient[attachment.ClientId] = append(attachmentsByClient[attachment.ClientId], attachment)
+		inboundIDSet[attachment.InboundId] = struct{}{}
+	}
+
+	inboundIDs := make([]int, 0, len(inboundIDSet))
+	for inboundID := range inboundIDSet {
+		inboundIDs = append(inboundIDs, inboundID)
+	}
+	var inbounds []model.Inbound
+	if len(inboundIDs) > 0 {
+		if err := db.Where("id IN ?", inboundIDs).Find(&inbounds).Error; err != nil {
+			return TestConfigCreateResult{}, err
+		}
+	}
+	inboundsByID := make(map[int]*model.Inbound, len(inbounds))
+	for i := range inbounds {
+		inboundsByID[inbounds[i].Id] = &inbounds[i]
+	}
+
+	batchItems := make([]SubLinkBatchItem, 0, len(attachments))
+	for _, visible := range rows {
+		seenInbound := make(map[int]struct{})
+		for _, groupRow := range rowsBySubID[visible.SubID] {
+			for _, attachment := range attachmentsByClient[groupRow.Id] {
+				if _, duplicate := seenInbound[attachment.InboundId]; duplicate {
+					continue
+				}
+				inbound := inboundsByID[attachment.InboundId]
+				if inbound == nil {
+					continue
+				}
+				seenInbound[attachment.InboundId] = struct{}{}
+				batchItems = append(batchItems, SubLinkBatchItem{
+					Key:          visible.SubID,
+					Email:        groupRow.Email,
+					DisplayEmail: visible.Email,
+					Inbound:      inbound,
+				})
+			}
+		}
+	}
+
+	linkResults, linkErr := inboundSvc.GetSubLinksForClients(host, batchItems)
 	created := make([]TestConfigCreatedItem, 0, len(rows))
 	for _, row := range rows {
 		item := TestConfigCreatedItem{
@@ -224,11 +297,13 @@ func (s *ClientService) GetTestConfigBatch(inboundSvc *InboundService, batchID, 
 			SubID:    row.SubID,
 			Links:    []string{},
 		}
-		links, err := inboundSvc.GetSubLinks(host, row.SubID)
-		if err != nil {
-			item.Warning = err.Error()
+		if linkErr != nil {
+			item.Warning = linkErr.Error()
+		} else if result, ok := linkResults[row.SubID]; ok {
+			item.Links = result.Links
+			item.Warning = result.Warning
 		} else {
-			item.Links = links
+			item.Warning = "no attached inbound links found"
 		}
 		created = append(created, item)
 	}
