@@ -1647,6 +1647,11 @@
             },
             "type": "array"
           },
+          "displayOrder": {
+            "description": "User-defined global order for panel lists, pickers and subscription output; 0 preserves legacy subSortIndex/id ordering",
+            "example": 0,
+            "type": "integer"
+          },
           "down": {
             "description": "Download traffic in bytes",
             "type": "integer"
@@ -1771,6 +1776,7 @@
         },
         "required": [
           "clientStats",
+          "displayOrder",
           "down",
           "enable",
           "expiryTime",
@@ -2371,8 +2377,20 @@
             "example": 100,
             "type": "integer"
           },
+          "expiryTime": {
+            "example": -86400000,
+            "type": "integer"
+          },
+          "prefix": {
+            "example": "test-",
+            "type": "string"
+          },
           "start": {
             "example": 1,
+            "type": "integer"
+          },
+          "totalGB": {
+            "example": 1073741824,
             "type": "integer"
           }
         },
@@ -2381,7 +2399,10 @@
           "count",
           "createdAt",
           "end",
-          "start"
+          "expiryTime",
+          "prefix",
+          "start",
+          "totalGB"
         ],
         "type": "object"
       },
@@ -2923,6 +2944,7 @@
                           "uuid": "e18c9a96-71bf-48d4-933f-8b9a46d4290c"
                         }
                       ],
+                      "displayOrder": 0,
                       "down": 0,
                       "enable": true,
                       "expiryTime": 0,
@@ -3349,6 +3371,54 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/inbounds/reorder": {
+      "post": {
+        "tags": [
+          "Inbounds"
+        ],
+        "summary": "Persist a complete user-owned inbound order. The ids array must contain every inbound visible to the authenticated user exactly once. This order drives the inbound list, client and Bulk Test Config pickers, subscription links and TXT output. It changes metadata only and does not restart Xray.",
+        "operationId": "post_panel_api_inbounds_reorder",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "ids": [
+                  7,
+                  2,
+                  11,
+                  4
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful response",

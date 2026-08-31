@@ -176,6 +176,12 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'POST',
+        path: '/panel/api/inbounds/reorder',
+        summary: 'Persist a complete user-owned inbound order. The ids array must contain every inbound visible to the authenticated user exactly once. This order drives the inbound list, client and Bulk Test Config pickers, subscription links and TXT output. It changes metadata only and does not restart Xray.',
+        body: '{\n  "ids": [7, 2, 11, 4]\n}',
+      },
+      {
+        method: 'POST',
         path: '/panel/api/inbounds/setEnable/:id',
         summary: 'Toggle only the enable flag without serialising the whole settings JSON. Recommended for UI switches on large inbounds.',
         params: [

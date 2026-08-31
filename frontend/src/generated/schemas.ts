@@ -1621,6 +1621,11 @@ export const SCHEMAS: Record<string, unknown> = {
         },
         "type": "array"
       },
+      "displayOrder": {
+        "description": "User-defined global order for panel lists, pickers and subscription output; 0 preserves legacy subSortIndex/id ordering",
+        "example": 0,
+        "type": "integer"
+      },
       "down": {
         "description": "Download traffic in bytes",
         "type": "integer"
@@ -1745,6 +1750,7 @@ export const SCHEMAS: Record<string, unknown> = {
     },
     "required": [
       "clientStats",
+      "displayOrder",
       "down",
       "enable",
       "expiryTime",
@@ -2345,8 +2351,20 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": 100,
         "type": "integer"
       },
+      "expiryTime": {
+        "example": -86400000,
+        "type": "integer"
+      },
+      "prefix": {
+        "example": "test-",
+        "type": "string"
+      },
       "start": {
         "example": 1,
+        "type": "integer"
+      },
+      "totalGB": {
+        "example": 1073741824,
         "type": "integer"
       }
     },
@@ -2355,7 +2373,10 @@ export const SCHEMAS: Record<string, unknown> = {
       "count",
       "createdAt",
       "end",
-      "start"
+      "expiryTime",
+      "prefix",
+      "start",
+      "totalGB"
     ],
     "type": "object"
   },

@@ -72,6 +72,7 @@ func (a *InboundController) initRouter(g *gin.RouterGroup) {
 	g.POST("/del/:id", a.delInbound)
 	g.POST("/bulkDel", a.bulkDelInbounds)
 	g.POST("/update/:id", a.updateInbound)
+	g.POST("/reorder", a.reorderInbounds)
 	g.POST("/setEnable/:id", a.setInboundEnable)
 	g.POST("/:id/resetTraffic", a.resetInboundTraffic)
 	g.POST("/:id/delAllClients", a.delAllInboundClients)
@@ -79,6 +80,25 @@ func (a *InboundController) initRouter(g *gin.RouterGroup) {
 	g.POST("/import", a.importInbound)
 	g.POST("/:id/fallbacks", a.setFallbacks)
 	g.POST("/pushClientTraffics", a.pushClientTraffics)
+}
+
+// reorderInbounds saves one complete user-owned ordering. It only changes
+// metadata used by lists/subscriptions and never touches the live Xray config.
+func (a *InboundController) reorderInbounds(c *gin.Context) {
+	user := session.GetLoginUser(c)
+	var req struct {
+		Ids []int `json:"ids"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.reorderError"), err)
+		return
+	}
+	if err := a.inboundService.ReorderInbounds(user.Id, req.Ids); err != nil {
+		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.reorderError"), err)
+		return
+	}
+	a.broadcastInboundsUpdate(user.Id)
+	jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.reorderSuccess"), nil)
 }
 
 // getInbounds retrieves the list of inbounds for the logged-in user.

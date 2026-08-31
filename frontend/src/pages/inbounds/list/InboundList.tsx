@@ -22,6 +22,7 @@ import {
   ReloadOutlined,
   InfoCircleOutlined,
   DeleteOutlined,
+  OrderedListOutlined,
 } from '@ant-design/icons';
 
 import { HttpUtil } from '@/utils';
@@ -30,6 +31,7 @@ import { activateOnKey } from '@/utils/a11y';
 import { buildRowActionsMenu } from './RowActions';
 import { useInboundColumns } from './useInboundColumns';
 import InboundStatsModal from './InboundStatsModal';
+import InboundOrderModal from './InboundOrderModal';
 import type { DBInboundRecord, GeneralAction, InboundListProps, RowAction } from './types';
 import './InboundList.css';
 
@@ -49,10 +51,12 @@ export default function InboundList({
   onGeneralAction,
   onRowAction,
   onBulkDelete,
+  onReordered,
 }: InboundListProps) {
   const { t } = useTranslation();
   const [statsRecord, setStatsRecord] = useState<DBInboundRecord | null>(null);
   const [selectedRowKeys, setSelectedRowKeys] = useState<number[]>([]);
+  const [orderOpen, setOrderOpen] = useState(false);
   // Node filter (#4997): 'all' shows everything, 0 is the local-panel
   // sentinel (inbounds without a nodeId), otherwise a node id. Session-only.
   const [nodeFilter, setNodeFilter] = useState<number | 'all'>('all');
@@ -120,6 +124,21 @@ export default function InboundList({
     if (ok) setSelectedRowKeys([]);
   }, [onBulkDelete, selectedRowKeys]);
 
+  const saveInboundOrder = useCallback(async (ids: number[]) => {
+    try {
+      const msg = await HttpUtil.post(
+        '/panel/api/inbounds/reorder',
+        { ids },
+        { headers: { 'Content-Type': 'application/json' } },
+      );
+      if (!msg?.success) return false;
+      await onReordered();
+      return true;
+    } catch {
+      return false;
+    }
+  }, [onReordered]);
+
   const columns = useInboundColumns({
     hasAnyRemark,
     hasAnySubSortIndex,
@@ -179,6 +198,14 @@ export default function InboundList({
               aria-label={t('pages.clients.filters.nodes')}
             />
           )}
+          <Button
+            icon={<OrderedListOutlined />}
+            onClick={() => setOrderOpen(true)}
+            disabled={dbInbounds.length < 2}
+            aria-label={t('pages.inbounds.orderManager')}
+          >
+            {!isMobile && t('pages.inbounds.orderManager')}
+          </Button>
           {selectedRowKeys.length > 0 && (
             <>
               <Tag color="blue" closable onClose={() => setSelectedRowKeys([])} style={{ marginInlineEnd: 0 }}>
@@ -291,6 +318,13 @@ export default function InboundList({
         trafficDiff={trafficDiff}
         expireDiff={expireDiff}
         onClose={() => setStatsRecord(null)}
+      />
+      <InboundOrderModal
+        open={orderOpen}
+        inbounds={dbInbounds}
+        nodesById={nodesById}
+        onClose={() => setOrderOpen(false)}
+        onSave={saveInboundOrder}
       />
     </Card>
   );

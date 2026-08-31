@@ -619,6 +619,7 @@ export default function InboundsPage() {
                       onGeneralAction={onGeneralAction}
                       onRowAction={({ key, dbInbound }) => onRowAction({ key, dbInbound: dbInbound as unknown as DBInbound })}
                       onBulkDelete={confirmBulkDelete}
+                      onReordered={refresh}
                     />
                   </Col>
                 </Row>

@@ -22,7 +22,9 @@ export interface DBInboundRecord extends ProtocolFlags {
   id: number;
   enable: boolean;
   remark: string;
+  tag: string;
   subSortIndex: number;
+  displayOrder: number;
   port: number;
   protocol: string;
   up: number;
@@ -80,4 +82,5 @@ export interface InboundListProps {
   onGeneralAction: (key: GeneralAction) => void;
   onRowAction: (action: { key: RowAction; dbInbound: DBInboundRecord }) => void;
   onBulkDelete: (ids: number[]) => Promise<boolean>;
+  onReordered: () => Promise<void>;
 }

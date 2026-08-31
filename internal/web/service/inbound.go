@@ -154,7 +154,7 @@ func normalizeInboundShareAddressColumns(tx *gorm.DB) error {
 func (s *InboundService) GetInbounds(userId int) ([]*model.Inbound, error) {
 	db := database.GetDB()
 	var inbounds []*model.Inbound
-	err := db.Model(model.Inbound{}).Preload("ClientStats").Where("user_id = ?", userId).Order("id ASC").Find(&inbounds).Error
+	err := database.OrderInbounds(db.Model(model.Inbound{}).Preload("ClientStats").Where("user_id = ?", userId)).Find(&inbounds).Error
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err
 	}
@@ -197,7 +197,7 @@ func (s *InboundService) annotateLocalOriginGuid(inbounds []*model.Inbound) {
 func (s *InboundService) GetInboundsSlim(userId int) ([]*model.Inbound, error) {
 	db := database.GetDB()
 	var inbounds []*model.Inbound
-	err := db.Model(model.Inbound{}).Preload("ClientStats").Where("user_id = ?", userId).Order("id ASC").Find(&inbounds).Error
+	err := database.OrderInbounds(db.Model(model.Inbound{}).Preload("ClientStats").Where("user_id = ?", userId)).Find(&inbounds).Error
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err
 	}
@@ -319,10 +319,9 @@ func (s *InboundService) GetInboundOptions(userId int) ([]InboundOption, error) 
 		Settings       string `gorm:"column:settings"`
 		NodeId         *int   `gorm:"column:node_id"`
 	}
-	err := db.Table("inbounds").
+	err := database.OrderInbounds(db.Table("inbounds").
 		Select("id, remark, tag, protocol, port, stream_settings, settings, node_id").
-		Where("user_id = ?", userId).
-		Order("id ASC").
+		Where("user_id = ?", userId)).
 		Scan(&rows).Error
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err

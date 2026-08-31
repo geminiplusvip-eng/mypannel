@@ -383,6 +383,7 @@ export type Host = z.infer<typeof HostSchema>;
 
 export const InboundSchema = z.object({
   clientStats: z.array(z.lazy(() => ClientTrafficSchema)),
+  displayOrder: z.number().int(),
   down: z.number().int(),
   enable: z.boolean(),
   expiryTime: z.number().int(),
@@ -553,7 +554,10 @@ export const TestConfigBatchSummarySchema = z.object({
   count: z.number().int(),
   createdAt: z.number().int(),
   end: z.number().int(),
+  expiryTime: z.number().int(),
+  prefix: z.string(),
   start: z.number().int(),
+  totalGB: z.number().int(),
 });
 export type TestConfigBatchSummary = z.infer<typeof TestConfigBatchSummarySchema>;
 

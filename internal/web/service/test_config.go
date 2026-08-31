@@ -2,6 +2,7 @@ package service
 
 import (
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -256,13 +257,21 @@ func (s *ClientService) GetTestConfigBatch(inboundSvc *InboundService, batchID, 
 	}
 	var inbounds []model.Inbound
 	if len(inboundIDs) > 0 {
-		if err := db.Where("id IN ?", inboundIDs).Find(&inbounds).Error; err != nil {
+		if err := database.OrderInbounds(db.Where("id IN ?", inboundIDs)).Find(&inbounds).Error; err != nil {
 			return TestConfigCreateResult{}, err
 		}
 	}
 	inboundsByID := make(map[int]*model.Inbound, len(inbounds))
+	inboundRank := make(map[int]int, len(inbounds))
 	for i := range inbounds {
 		inboundsByID[inbounds[i].Id] = &inbounds[i]
+		inboundRank[inbounds[i].Id] = i
+	}
+	for clientID := range attachmentsByClient {
+		sort.SliceStable(attachmentsByClient[clientID], func(left, right int) bool {
+			return inboundRank[attachmentsByClient[clientID][left].InboundId] <
+				inboundRank[attachmentsByClient[clientID][right].InboundId]
+		})
 	}
 
 	batchItems := make([]SubLinkBatchItem, 0, len(attachments))

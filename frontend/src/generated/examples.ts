@@ -366,6 +366,7 @@ export const EXAMPLES: Record<string, unknown> = {
         "uuid": "e18c9a96-71bf-48d4-933f-8b9a46d4290c"
       }
     ],
+    "displayOrder": 0,
     "down": 0,
     "enable": true,
     "expiryTime": 0,
@@ -520,7 +521,10 @@ export const EXAMPLES: Record<string, unknown> = {
     "count": 100,
     "createdAt": 1756296000000,
     "end": 100,
-    "start": 1
+    "expiryTime": -86400000,
+    "prefix": "test-",
+    "start": 1,
+    "totalGB": 1073741824
   },
   "TestConfigCreateRequest": {
     "allowedIPs": [

@@ -43,6 +43,7 @@ export type DBInboundInit = Partial<{
     shareAddrStrategy: string;
     shareAddr: string;
     subSortIndex: number;
+    displayOrder: number;
     trafficRatio: number;
     originNodeGuid: string;
     fallbackParent: FallbackParentRef | null;
@@ -91,6 +92,7 @@ export class DBInbound {
     shareAddrStrategy: string;
     shareAddr: string;
     subSortIndex: number;
+    displayOrder: number;
     trafficRatio: number;
     originNodeGuid: string;
     fallbackParent: FallbackParentRef | null;
@@ -121,6 +123,7 @@ export class DBInbound {
         this.shareAddrStrategy = "node";
         this.shareAddr = "";
         this.subSortIndex = 1;
+        this.displayOrder = 0;
         this.trafficRatio = 1;
         this.originNodeGuid = "";
         this.fallbackParent = null;

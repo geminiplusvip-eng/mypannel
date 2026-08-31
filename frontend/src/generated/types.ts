@@ -358,6 +358,7 @@ export interface Host {
 
 export interface Inbound {
   clientStats: ClientTraffic[];
+  displayOrder: number;
   down: number;
   enable: boolean;
   expiryTime: number;
@@ -518,7 +519,10 @@ export interface TestConfigBatchSummary {
   count: number;
   createdAt: number;
   end: number;
+  expiryTime: number;
+  prefix: string;
   start: number;
+  totalGB: number;
 }
 
 export interface TestConfigCreateRequest {
